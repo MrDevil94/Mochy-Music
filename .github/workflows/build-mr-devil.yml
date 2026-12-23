@@ -1,0 +1,72 @@
+name: Build Mr. Devil APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973
+      - name: Rebrand to Mr. Devil
+        run: |
+          python3 -m pip install -q pillow
+          python3 -c '
+          import os, re, glob
+          from PIL import Image
+          gp = "app/build.gradle.kts"
+          if os.path.exists(gp):
+            g = open(gp, encoding="utf-8").read()
+            g = g.replace("applicationId = \"com.mochy.mochymusic\"", "applicationId = \"com.mrdevil.music\"")
+            open(gp, "w", encoding="utf-8").write(g)
+          for xp in glob.glob("app/src/**/res/values*/strings.xml", recursive=True):
+            c = open(xp, encoding="utf-8").read()
+            def rp(m):
+              o, b, cl = m.group(1), m.group(2), m.group(3)
+              if "://" in b or "mochy.fun" in b: return m.group(0)
+              if "name=\"app_name\"" in o: return o + "Mr. Devil" + cl
+              b = re.sub("Mochy\\s+Music", "Mr. Devil", b, flags=re.I)
+              b = re.sub("\\bMochy\\b", "Mr. Devil", b)
+              return o + b + cl
+            nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
+            if nc != c: open(xp, "w", encoding="utf-8").write(nc)
+          lp = "watermarked_img_17872569413780403037.png"
+          if os.path.exists(lp):
+            img = Image.open(lp).convert("RGBA")
+            rr = "app/src/main/res"
+            for fd, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              d = os.path.join(rr, fd); os.makedirs(d, exist_ok=True)
+              r = img.resize((sz, sz), Image.LANCZOS)
+              for fn in ["ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"]: r.save(os.path.join(d, fn), "PNG")
+              for wf in glob.glob(os.path.join(d, "ic_launcher*.webp")): os.remove(wf)
+            ad = os.path.join(rr, "mipmap-anydpi-v26")
+            if os.path.isdir(ad):
+              ax = "<?xml version=\"1.0\" encoding=\"utf-8\"?><adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/ic_launcher_background\"/><foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/></adaptive-icon>"
+              for f in ["ic_launcher.xml","ic_launcher_round.xml"]:
+                p = os.path.join(ad, f)
+                if os.path.exists(p): open(p, "w", encoding="utf-8").write(ax)
+          '
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleArm64FossRelease --no-daemon --stacktrace
+      - name: Sign APK
+        run: |
+          mkdir -p out
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          keytool -genkeypair -v -keystore mrdevil.jks -alias mrdevil -keyalg RSA -keysize 2048 -validity 10000 -storepass mrdevil2026 -keypass mrdevil2026 -dname "CN=Mr Devil, OU=Personal, O=Mr Devil, L=Junagadh, ST=Gujarat, C=IN"
+          "$BT/zipalign" -p -f 4 "$APK" out/aligned.apk
+          "$BT/apksigner" sign --ks mrdevil.jks --ks-key-alias mrdevil --ks-pass pass:mrdevil2026 --key-pass pass:mrdevil2026 --out out/Mr-Devil-arm64.apk out/aligned.apk
+          rm -f out/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mr-Devil-APK
+          path: out/Mr-Devil-arm64.apk
+          retention-days: 30
