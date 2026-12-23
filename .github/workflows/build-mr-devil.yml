@@ -20,22 +20,55 @@ jobs:
           python3 -c '
           import os, re, glob
           from PIL import Image
-          gp = "app/build.gradle.kts"
-          if os.path.exists(gp):
+
+          # 1. Update applicationId and any app_name resValue in gradle files
+          for gp in glob.glob("**/build.gradle.kts", recursive=True):
             g = open(gp, encoding="utf-8").read()
-            g = g.replace("applicationId = \"com.mochy.mochymusic\"", "applicationId = \"com.mrdevil.music\"")
-            open(gp, "w", encoding="utf-8").write(g)
-          for xp in glob.glob("app/src/**/res/values*/strings.xml", recursive=True):
+            ng = g.replace("applicationId = \"com.mochy.mochymusic\"", "applicationId = \"com.mrdevil.music\"")
+            ng = re.sub("(resValue\\(\"string\",\\s*\"app_name\",\\s*\")([^\"]+)(\"\\))", "\\g<1>Mr. Devil\\g<3>", ng)
+            if ng != g:
+              open(gp, "w", encoding="utf-8").write(ng)
+              print("Updated gradle:", gp)
+
+          # 2. Update android:label in AndroidManifest.xml files
+          for mp in glob.glob("**/AndroidManifest.xml", recursive=True):
+            m = open(mp, encoding="utf-8").read()
+            nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr. Devil\"", m)
+            if nm != m:
+              open(mp, "w", encoding="utf-8").write(nm)
+              print("Updated manifest:", mp)
+
+          # 3. Replace user-facing Mochy strings in ALL strings.xml files
+          for xp in glob.glob("**/res/values*/strings.xml", recursive=True):
             c = open(xp, encoding="utf-8").read()
             def rp(m):
               o, b, cl = m.group(1), m.group(2), m.group(3)
-              if "://" in b or "mochy.fun" in b: return m.group(0)
+              if "://" in b or "mochy.fun" in b or "Mochy-Music" in b: return m.group(0)
               if "name=\"app_name\"" in o: return o + "Mr. Devil" + cl
               b = re.sub("Mochy\\s+Music", "Mr. Devil", b, flags=re.I)
               b = re.sub("\\bMochy\\b", "Mr. Devil", b)
               return o + b + cl
             nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
-            if nc != c: open(xp, "w", encoding="utf-8").write(nc)
+            if nc != c:
+              open(xp, "w", encoding="utf-8").write(nc)
+              print("Updated strings.xml:", xp)
+
+          # 4. Replace hardcoded capitalized "Mochy" UI strings inside Kotlin string literals
+          for kp in glob.glob("app/src/**/*.kt", recursive=True):
+            c = open(kp, encoding="utf-8").read()
+            if "Mochy" not in c: continue
+            def rkt(m):
+              s = m.group(0)
+              if "://" in s or "Mochy-Music" in s or "mochy.fun" in s or "com.mochy" in s: return s
+              s = re.sub("Mochy\\s+Music", "Mr. Devil", s)
+              s = re.sub("\\bMochy\\b", "Mr. Devil", s)
+              return s
+            nc = re.sub("\"[^\"\\n]*Mochy[^\"\\n]*\"", rkt, c)
+            if nc != c:
+              open(kp, "w", encoding="utf-8").write(nc)
+              print("Updated Kotlin UI text:", kp)
+
+          # 5. Replace launcher icons with White & Gold Lucifer Wings logo
           lp = "watermarked_img_17872569413780403037.png"
           if os.path.exists(lp):
             img = Image.open(lp).convert("RGBA")
