@@ -14,31 +14,24 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973
-      - name: Rebrand to Mr. Devil
+      - name: Rebrand to Mr. Devil (Full HD Icon)
         run: |
           python3 -m pip install -q pillow
           python3 -c '
           import os, re, glob
           from PIL import Image
 
-          # 1. Update applicationId and any app_name resValue in gradle files
           for gp in glob.glob("**/build.gradle.kts", recursive=True):
             g = open(gp, encoding="utf-8").read()
             ng = g.replace("applicationId = \"com.mochy.mochymusic\"", "applicationId = \"com.mrdevil.music\"")
             ng = re.sub("(resValue\\(\"string\",\\s*\"app_name\",\\s*\")([^\"]+)(\"\\))", "\\g<1>Mr. Devil\\g<3>", ng)
-            if ng != g:
-              open(gp, "w", encoding="utf-8").write(ng)
-              print("Updated gradle:", gp)
+            if ng != g: open(gp, "w", encoding="utf-8").write(ng)
 
-          # 2. Update android:label in AndroidManifest.xml files
           for mp in glob.glob("**/AndroidManifest.xml", recursive=True):
             m = open(mp, encoding="utf-8").read()
             nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr. Devil\"", m)
-            if nm != m:
-              open(mp, "w", encoding="utf-8").write(nm)
-              print("Updated manifest:", mp)
+            if nm != m: open(mp, "w", encoding="utf-8").write(nm)
 
-          # 3. Replace user-facing Mochy strings in ALL strings.xml files
           for xp in glob.glob("**/res/values*/strings.xml", recursive=True):
             c = open(xp, encoding="utf-8").read()
             def rp(m):
@@ -49,11 +42,8 @@ jobs:
               b = re.sub("\\bMochy\\b", "Mr. Devil", b)
               return o + b + cl
             nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
-            if nc != c:
-              open(xp, "w", encoding="utf-8").write(nc)
-              print("Updated strings.xml:", xp)
+            if nc != c: open(xp, "w", encoding="utf-8").write(nc)
 
-          # 4. Replace hardcoded capitalized "Mochy" UI strings inside Kotlin string literals
           for kp in glob.glob("app/src/**/*.kt", recursive=True):
             c = open(kp, encoding="utf-8").read()
             if "Mochy" not in c: continue
@@ -64,24 +54,36 @@ jobs:
               s = re.sub("\\bMochy\\b", "Mr. Devil", s)
               return s
             nc = re.sub("\"[^\"\\n]*Mochy[^\"\\n]*\"", rkt, c)
-            if nc != c:
-              open(kp, "w", encoding="utf-8").write(nc)
-              print("Updated Kotlin UI text:", kp)
+            if nc != c: open(kp, "w", encoding="utf-8").write(nc)
 
-          # 5. Replace launcher icons with White & Gold Lucifer Wings logo
-          lp = "watermarked_img_17872569413780403037.png"
+          lp = "watermarked_img_5443052763739036625.png"
           if os.path.exists(lp):
-            img = Image.open(lp).convert("RGBA")
+            src = Image.open(lp).convert("RGBA")
             rr = "app/src/main/res"
-            for fd, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+            specs = [
+              ("mipmap-mdpi", 48, 108),
+              ("mipmap-hdpi", 72, 162),
+              ("mipmap-xhdpi", 96, 216),
+              ("mipmap-xxhdpi", 144, 324),
+              ("mipmap-xxxhdpi", 192, 432),
+            ]
+            for fd, leg_sz, adp_sz in specs:
               d = os.path.join(rr, fd); os.makedirs(d, exist_ok=True)
-              r = img.resize((sz, sz), Image.LANCZOS)
-              for fn in ["ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"]: r.save(os.path.join(d, fn), "PNG")
               for wf in glob.glob(os.path.join(d, "ic_launcher*.webp")): os.remove(wf)
+              leg = src.resize((leg_sz, leg_sz), Image.LANCZOS)
+              leg.save(os.path.join(d, "ic_launcher.png"), "PNG")
+              leg.save(os.path.join(d, "ic_launcher_round.png"), "PNG")
+              fg = Image.new("RGBA", (adp_sz, adp_sz), (0, 0, 0, 255))
+              inner = int(adp_sz * 0.74)
+              pad = (adp_sz - inner) // 2
+              fg.paste(src.resize((inner, inner), Image.LANCZOS), (pad, pad))
+              fg.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG")
+              bg = Image.new("RGBA", (adp_sz, adp_sz), (0, 0, 0, 255))
+              bg.save(os.path.join(d, "ic_launcher_background.png"), "PNG")
             ad = os.path.join(rr, "mipmap-anydpi-v26")
             if os.path.isdir(ad):
-              ax = "<?xml version=\"1.0\" encoding=\"utf-8\"?><adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/ic_launcher_background\"/><foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/></adaptive-icon>"
-              for f in ["ic_launcher.xml","ic_launcher_round.xml"]:
+              ax = "<?xml version=\"1.0\" encoding=\"utf-8\"?><adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@mipmap/ic_launcher_background\"/><foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/></adaptive-icon>"
+              for f in ["ic_launcher.xml", "ic_launcher_round.xml"]:
                 p = os.path.join(ad, f)
                 if os.path.exists(p): open(p, "w", encoding="utf-8").write(ax)
           '
