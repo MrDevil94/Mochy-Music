@@ -54,6 +54,8 @@ jobs:
           '
       - name: Build APK
         run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
           chmod +x gradlew
           ./gradlew :app:assembleArm64FossRelease --no-daemon --stacktrace
       - name: Sign APK
@@ -62,9 +64,11 @@ jobs:
           APK=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
           BT="$ANDROID_HOME/build-tools/36.0.0"
           keytool -genkeypair -v -keystore mrdevil.jks -alias mrdevil -keyalg RSA -keysize 2048 -validity 10000 -storepass mrdevil2026 -keypass mrdevil2026 -dname "CN=Mr Devil, OU=Personal, O=Mr Devil, L=Junagadh, ST=Gujarat, C=IN"
-          "$BT/zipalign" -p -f 4 "$APK" out/aligned.apk
+          cp "$APK" out/unsigned.apk
+          zip -d out/unsigned.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" || true
+          "$BT/zipalign" -p -f 4 out/unsigned.apk out/aligned.apk
           "$BT/apksigner" sign --ks mrdevil.jks --ks-key-alias mrdevil --ks-pass pass:mrdevil2026 --key-pass pass:mrdevil2026 --out out/Mr-Devil-arm64.apk out/aligned.apk
-          rm -f out/aligned.apk
+          rm -f out/unsigned.apk out/aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Mr-Devil-APK
