@@ -44,16 +44,17 @@ jobs:
             nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
             if nc != c: open(xp, "w", encoding="utf-8").write(nc)
 
-          for kp in glob.glob("app/src/**/*.kt", recursive=True):
+          str_re = re.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"")
+          for kp in glob.glob("app/src/**/ui/**/*.kt", recursive=True):
             c = open(kp, encoding="utf-8").read()
             if "Mochy" not in c: continue
             def rkt(m):
               s = m.group(0)
-              if "://" in s or "Mochy-Music" in s or "mochy.fun" in s or "com.mochy" in s: return s
+              if "Mochy" not in s or "$" in s or "://" in s or "Mochy-Music" in s or "mochy.fun" in s or "com.mochy" in s: return s
               s = re.sub("Mochy\\s+Music", "Mr. Devil", s)
               s = re.sub("\\bMochy\\b", "Mr. Devil", s)
               return s
-            nc = re.sub("\"[^\"\\n]*Mochy[^\"\\n]*\"", rkt, c)
+            nc = str_re.sub(rkt, c)
             if nc != c: open(kp, "w", encoding="utf-8").write(nc)
 
           lp = "watermarked_img_5443052763739036625.png"
