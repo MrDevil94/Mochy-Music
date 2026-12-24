@@ -1,4 +1,4 @@
-name: Build Mr. Devil APK
+name: Build Mr Devil APK
 on:
   workflow_dispatch:
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973
-      - name: Rebrand to Mr. Devil (Full HD Icon)
+      - name: Rebrand to Mr Devil (Full HD Icons + In-App Wings)
         run: |
           python3 -m pip install -q pillow
           python3 -c '
@@ -24,12 +24,12 @@ jobs:
           for gp in glob.glob("**/build.gradle.kts", recursive=True):
             g = open(gp, encoding="utf-8").read()
             ng = g.replace("applicationId = \"com.mochy.mochymusic\"", "applicationId = \"com.mrdevil.music\"")
-            ng = re.sub("(resValue\\(\"string\",\\s*\"app_name\",\\s*\")([^\"]+)(\"\\))", "\\g<1>Mr. Devil\\g<3>", ng)
+            ng = re.sub("(resValue\\(\"string\",\\s*\"app_name\",\\s*\")([^\"]+)(\"\\))", "\\g<1>Mr Devil\\g<3>", ng)
             if ng != g: open(gp, "w", encoding="utf-8").write(ng)
 
           for mp in glob.glob("**/AndroidManifest.xml", recursive=True):
             m = open(mp, encoding="utf-8").read()
-            nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr. Devil\"", m)
+            nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr Devil\"", m)
             if nm != m: open(mp, "w", encoding="utf-8").write(nm)
 
           for xp in glob.glob("**/res/values*/*.xml", recursive=True):
@@ -37,9 +37,9 @@ jobs:
             def rp(m):
               o, b, cl = m.group(1), m.group(2), m.group(3)
               if "://" in b or "mochy.fun" in b or "Mochy-Music" in b: return m.group(0)
-              if "name=\"app_name\"" in o: return o + "Mr. Devil" + cl
-              b = re.sub("Mochy\\s+Music", "Mr. Devil", b, flags=re.I)
-              b = re.sub("\\bMochy\\b", "Mr. Devil", b)
+              if "name=\"app_name\"" in o: return o + "Mr Devil" + cl
+              b = re.sub("Mochy\\s+Music", "Mr Devil", b, flags=re.I)
+              b = re.sub("\\bMochy\\b", "Mr Devil", b)
               return o + b + cl
             nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
             if nc != c: open(xp, "w", encoding="utf-8").write(nc)
@@ -51,16 +51,16 @@ jobs:
             def rkt(m):
               s = m.group(0)
               if "Mochy" not in s or "$" in s or "://" in s or "Mochy-Music" in s or "mochy.fun" in s or "com.mochy" in s: return s
-              s = re.sub("Mochy\\s+Music", "Mr. Devil", s)
-              s = re.sub("\\bMochy\\b", "Mr. Devil", s)
+              s = re.sub("Mochy\\s+Music", "Mr Devil", s)
+              s = re.sub("\\bMochy\\b", "Mr Devil", s)
               return s
             nc = str_re.sub(rkt, c)
             if nc != c: open(kp, "w", encoding="utf-8").write(nc)
 
+          rr = "app/src/main/res"
           lp = "watermarked_img_5443052763739036625.png"
           if os.path.exists(lp):
             src = Image.open(lp).convert("RGBA")
-            rr = "app/src/main/res"
             specs = [
               ("mipmap-mdpi", 48, 108),
               ("mipmap-hdpi", 72, 162),
@@ -87,6 +87,19 @@ jobs:
               for f in ["ic_launcher.xml", "ic_launcher_round.xml"]:
                 p = os.path.join(ad, f)
                 if os.path.exists(p): open(p, "w", encoding="utf-8").write(ax)
+
+          wp = "watermarked_img_11935578129519097027.png"
+          if os.path.exists(wp):
+            wimg = Image.open(wp).convert("RGBA")
+            targets = ["ic_mochy_mark", "nav_mochy_filled", "nav_mochy_outline", "ic_splash_mark", "mochy_notification"]
+            d_xxx = os.path.join(rr, "drawable-xxxhdpi"); os.makedirs(d_xxx, exist_ok=True)
+            w_icon = wimg.resize((192, 192), Image.LANCZOS)
+            for name in targets:
+              existing = glob.glob(os.path.join("app/src/**/res/drawable*", name + ".*"), recursive=True)
+              if not existing: continue
+              for ep in existing: os.remove(ep)
+              w_icon.save(os.path.join(d_xxx, name + ".png"), "PNG")
+              print("Replaced in-app icon:", name)
           '
       - name: Build APK
         run: |
