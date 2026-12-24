@@ -14,12 +14,21 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973
-      - name: Rebrand to Mr Devil (Full HD Icons + In-App Wings)
+      - name: Rebrand to Mr Devil (Full HD Icons + In-App Wings + All Case)
         run: |
           python3 -m pip install -q pillow
           python3 -c '
           import os, re, glob
           from PIL import Image
+
+          def repl_all_cases(text):
+            text = re.sub("\\bMOCHY\\s+MUSIC\\b", "MR DEVIL", text)
+            text = re.sub("\\bMOCHY\\b", "MR DEVIL", text)
+            text = re.sub("\\bMochy\\s+Music\\b", "Mr Devil", text)
+            text = re.sub("\\bMochy\\b", "Mr Devil", text)
+            text = re.sub("\\bmochy\\s+music\\b", "mr devil", text)
+            text = re.sub("\\bmochy(?=[\\s.,!?:;\\x27\\u2019]|$)", "mr devil", text)
+            return text
 
           for gp in glob.glob("**/build.gradle.kts", recursive=True):
             g = open(gp, encoding="utf-8").read()
@@ -29,31 +38,30 @@ jobs:
 
           for mp in glob.glob("**/AndroidManifest.xml", recursive=True):
             m = open(mp, encoding="utf-8").read()
-            nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr Devil\"", m)
+            nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr Devil\"", m, flags=re.I)
             if nm != m: open(mp, "w", encoding="utf-8").write(nm)
 
           for xp in glob.glob("**/res/values*/*.xml", recursive=True):
             c = open(xp, encoding="utf-8").read()
             def rp(m):
               o, b, cl = m.group(1), m.group(2), m.group(3)
-              if "://" in b or "mochy.fun" in b or "Mochy-Music" in b: return m.group(0)
+              if "://" in b or "mochy.fun" in b or "Mochy-Music" in b or "mochypck" in b or "mochyymodule" in b: return m.group(0)
               if "name=\"app_name\"" in o: return o + "Mr Devil" + cl
-              b = re.sub("Mochy\\s+Music", "Mr Devil", b, flags=re.I)
-              b = re.sub("\\bMochy\\b", "Mr Devil", b)
-              return o + b + cl
+              return o + repl_all_cases(b) + cl
             nc = re.sub("(<string\\b[^>]*>)(.*?)(</string>)", rp, c, flags=re.S)
             if nc != c: open(xp, "w", encoding="utf-8").write(nc)
 
           str_re = re.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"")
           for kp in glob.glob("app/src/**/ui/**/*.kt", recursive=True):
             c = open(kp, encoding="utf-8").read()
-            if "Mochy" not in c: continue
+            if "mochy" not in c.lower(): continue
             def rkt(m):
               s = m.group(0)
-              if "Mochy" not in s or "$" in s or "://" in s or "Mochy-Music" in s or "mochy.fun" in s or "com.mochy" in s: return s
-              s = re.sub("Mochy\\s+Music", "Mr Devil", s)
-              s = re.sub("\\bMochy\\b", "Mr Devil", s)
-              return s
+              sl = s.lower()
+              if "mochy" not in sl or "$" in s or "://" in sl or "mochy-music" in sl or "mochy.fun" in sl or "com.mochy" in sl or "mochypck" in sl or "mochyymodule" in sl or "mochy_" in sl or "mochy-" in sl: return s
+              inner = s[1:-1]
+              if inner == "mochy": return s
+              return "\"" + repl_all_cases(inner) + "\""
             nc = str_re.sub(rkt, c)
             if nc != c: open(kp, "w", encoding="utf-8").write(nc)
 
