@@ -32,7 +32,7 @@ jobs:
             nm = re.sub("android:label=\"Mochy[^\"]*\"", "android:label=\"Mr. Devil\"", m)
             if nm != m: open(mp, "w", encoding="utf-8").write(nm)
 
-          for xp in glob.glob("**/res/values*/strings.xml", recursive=True):
+          for xp in glob.glob("**/res/values*/*.xml", recursive=True):
             c = open(xp, encoding="utf-8").read()
             def rp(m):
               o, b, cl = m.group(1), m.group(2), m.group(3)
